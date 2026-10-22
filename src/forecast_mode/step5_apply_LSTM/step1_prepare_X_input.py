@@ -12,11 +12,12 @@ import xarray as xr
 0) initialization
 '''
 
-dir_= '/data/aqf3/beiming.tang/DAFCOM/data/'
-dir_year='2025'
-dir_month='2025_04'#change1
-date = 27          #change2
-start_hour = 12    #change3
+dir_= '/scratch3/NCEPDEV/stmp/Beiming.Tang/Project/Dafcom/Data/'  #this is for dynamic data
+dir_2='/scratch3/NCEPDEV/stmp/Beiming.Tang/Data/'                 #this is for static data
+dir_year='2026'
+dir_month='2026_01'#change1
+date = 1          #change2, 1 to 28
+start_hour = 0    #change3
 
 
 number_of_hours= 96
@@ -28,48 +29,48 @@ hour_end = (date+3)*24
 '''
 print('0 meteo')
 
-pattern_0 = '0_meteo/'+dir_year+'/'+dir_month+'/evaporation_0p01.nc'
+pattern_0 = '0_prepare_Meteo/step2_regrid/'+dir_year+'/'+dir_month+'/evaporation_0p01.nc'
 filename_0 = dir_+pattern_0
 f0= xr.open_dataset(filename_0)
 LAT = f0.variables['lat'][:]
 LON = f0.variables['lon'][:]
 
-pattern_1= '0_meteo/'+dir_year+'/'+dir_month+'/pblh_0p01.nc'
+pattern_1= '0_prepare_Meteo/step2_regrid/'+dir_year+'/'+dir_month+'/pblh_0p01.nc'
 filename_1 = dir_+pattern_1
 f1= xr.open_dataset(filename_1)
 blh=f1.variables['pblh'][hour_start:hour_end,:,:]
 
-pattern_2= '0_meteo/'+dir_year+'/'+dir_month+'/specific_humidity_2m_0p01.nc'
+pattern_2= '0_prepare_Meteo/step2_regrid/'+dir_year+'/'+dir_month+'/specific_humidity_2m_0p01.nc'
 filename_2 = dir_+pattern_2
 f2= xr.open_dataset(filename_2)
 d2m=f2.variables['specific_humidity_2m'][hour_start:hour_end,:,:]
 
-pattern_3= '0_meteo/'+dir_year+'/'+dir_month+'/evaporation_0p01.nc'
+pattern_3= '0_prepare_Meteo/step2_regrid/'+dir_year+'/'+dir_month+'/evaporation_0p01.nc'
 filename_3 = dir_+pattern_3
 f3= xr.open_dataset(filename_3)
 e=f3.variables['evaporation'][hour_start:hour_end,:,:]
 
-pattern_4= '0_meteo/'+dir_year+'/'+dir_month+'/surface_pressure_0p01.nc'
+pattern_4= '0_prepare_Meteo/step2_regrid/'+dir_year+'/'+dir_month+'/surface_pressure_0p01.nc'
 filename_4 = dir_+pattern_4
 f4= xr.open_dataset(filename_4)
 sp=f4.variables['surface_pressure'][hour_start:hour_end,:,:]
 
-pattern_5= '0_meteo/'+dir_year+'/'+dir_month+'/t2m_0p01.nc'
+pattern_5= '0_prepare_Meteo/step2_regrid/'+dir_year+'/'+dir_month+'/t2m_0p01.nc'
 filename_5 = dir_+pattern_5
 f5= xr.open_dataset(filename_5)
 t2m=f5.variables['t2m'][hour_start:hour_end,:,:]
 
-pattern_6= '0_meteo/'+dir_year+'/'+dir_month+'/precipitation_0p01.nc'
+pattern_6= '0_prepare_Meteo/step2_regrid/'+dir_year+'/'+dir_month+'/precipitation_0p01.nc'
 filename_6 = dir_+pattern_6
 f6= xr.open_dataset(filename_6)
 tp=f6.variables['precipitation'][hour_start:hour_end,:,:]
 
-pattern_7= '0_meteo/'+dir_year+'/'+dir_month+'/u10_0p01.nc'
+pattern_7= '0_prepare_Meteo/step2_regrid/'+dir_year+'/'+dir_month+'/u10_0p01.nc'
 filename_7 = dir_+pattern_7
 f7= xr.open_dataset(filename_7)
 u10=f7.variables['u10'][hour_start:hour_end,:,:]
 
-pattern_8= '0_meteo/'+dir_year+'/'+dir_month+'/v10_0p01.nc'
+pattern_8= '0_prepare_Meteo/step2_regrid/'+dir_year+'/'+dir_month+'/v10_0p01.nc'
 filename_8 = dir_+pattern_8
 f8= xr.open_dataset(filename_8)
 v10=f8.variables['v10'][hour_start:hour_end,:,:]
@@ -99,7 +100,7 @@ print('BLH type:',type(BLH))
 
 print('1 aod')
 
-pattern_9 = '1_aod/'+dir_year+'/'+dir_month+'/aod_0p01.nc'
+pattern_9 = '1_prerare_AOD/step2_regrid/'+dir_year+'/aod'+dir_month.replace(dir_year,'')+'_0p01.nc'
 filename_9 = dir_ + pattern_9
 f9 = xr.open_dataset(filename_9)
 AOD=f9.variables['aod'][hour_start:hour_end,:,:]
@@ -116,8 +117,8 @@ print('2 land use conver')
 Land_Use_Cover = []
 hrs_list = [1+X for X in range(number_of_hours)]  #744 f
 for i in range(len(hrs_list)):
-    pattern_11 = '2_luc_modis/2023/LUC_0p01_regrid_data.nc'
-    filename_11 = dir_ + pattern_11
+    pattern_11 = 'LandUseCover_MODIS/2023/LUC_0p01_regrid_data.nc'
+    filename_11 = dir_2 + pattern_11
     f11 = xr.open_dataset(filename_11)
     land_use_cover = f11.variables['luc'][:][0]
     Land_Use_Cover.append(land_use_cover)
@@ -133,8 +134,8 @@ print('3 elevation')
 Elevation = []
 hrs_list = [1+X for X in range(number_of_hours)]
 for i in range(len(hrs_list)):
-    pattern_12 = '3_elevation_srtm/20yearNonChange/elevation_final_regrid_0p01.nc'
-    filename_12 = dir_ + pattern_12
+    pattern_12 = 'Elevation_SRTM/elevation_final_regrid_0p01.nc'
+    filename_12 = dir_2 + pattern_12
     f12 = xr.open_dataset(filename_12)
     elevation = f12.variables['Elevation'][:][0]
     Elevation.append(elevation)
@@ -150,8 +151,8 @@ print('4 population')
 Population = []
 hrs_list = [1+X for X in range(number_of_hours)]
 for i in range(len(hrs_list)):
-    pattern_13 = '4_population_landscan/2023/Population_0p01_regrid_data.nc'
-    filename_13 = dir_ + pattern_13
+    pattern_13 = 'Population_LandScan/2023/Population_0p01_regrid_data.nc'
+    filename_13 = dir_2 + pattern_13
     f13 = xr.open_dataset(filename_13)
     population = f13.variables['Population'][:][0]
     Population.append(population)
@@ -161,7 +162,7 @@ print('population type',type(Population))
 5) chem
 '''
 print('5 chem')
-pattern_14 = '5_chem/'+dir_year+'/'+dir_month+'/pm25_0p01.nc'
+pattern_14 = '5_prepare_Pollutant/step2_regrid/'+dir_year+'/'+dir_month+'/pm25_0p01.nc'
 filename_14 = dir_+ pattern_14
 f14 = xr.open_dataset(filename_14)
 UFS_AQM_PM25 = f14.variables['pm25'][hour_start:hour_end,:,:]
@@ -171,8 +172,8 @@ print('CHEM type',type(UFS_AQM_PM25))
 6)anthro emis
 '''
 print('6 emissions anthropogenic NEMO')
-pattern_18 = '6_emisanthro_nemo/2019/'+dir_month.replace(dir_year,'2019')+'/E_bc_0p01_regrid_data.nc'
-filename_18 = dir_ + pattern_18
+pattern_18 = 'Emis_NEMO/2019/'+dir_month.replace(dir_year,'2019')+'/E_bc_0p01_regrid_data.nc'
+filename_18 = dir_2 + pattern_18
 f18 = xr.open_dataset(filename_18)
 E_BC_hourly = []
 hrs_list = [1+X for X in range(number_of_hours)]
@@ -180,8 +181,8 @@ for i in range(len(hrs_list)):
     E_BC = f18.variables['E_bc'][:][0]
     E_BC_hourly.append(E_BC)
 
-pattern_19 = '6_emisanthro_nemo/2019/'+dir_month.replace(dir_year,'2019')+'/E_nh3_0p01_regrid_data.nc'
-filename_19 = dir_ + pattern_19
+pattern_19 = 'Emis_NEMO/2019/'+dir_month.replace(dir_year,'2019')+'/E_nh3_0p01_regrid_data.nc'
+filename_19 = dir_2 + pattern_19
 f19 = xr.open_dataset(filename_19)
 E_NH3_hourly = []
 hrs_list = [1+X for X in range(number_of_hours)]
@@ -189,8 +190,8 @@ for i in range(len(hrs_list)):
     E_NH3 = f19.variables['E_nh3'][:][0]
     E_NH3_hourly.append(E_NH3)
 
-pattern_20 = '6_emisanthro_nemo/2019/'+dir_month.replace(dir_year,'2019')+'/E_nox_0p01_regrid_data.nc'
-filename_20 = dir_ + pattern_20
+pattern_20 = 'Emis_NEMO/2019/'+dir_month.replace(dir_year,'2019')+'/E_nox_0p01_regrid_data.nc'
+filename_20 = dir_2 + pattern_20
 f20 = xr.open_dataset(filename_20)
 E_NOX_hourly = []
 hrs_list = [1+X for X in range(number_of_hours)]
@@ -198,8 +199,8 @@ for i in range(len(hrs_list)):
     E_NOX = f20.variables['E_nox'][:][0]
     E_NOX_hourly.append(E_NOX)
 
-pattern_21 = '6_emisanthro_nemo/2019/'+dir_month.replace(dir_year,'2019')+'/E_voc_0p01_regrid_data.nc'
-filename_21 = dir_ + pattern_21
+pattern_21 = 'Emis_NEMO/2019/'+dir_month.replace(dir_year,'2019')+'/E_voc_0p01_regrid_data.nc'
+filename_21 = dir_2 + pattern_21
 f21 = xr.open_dataset(filename_21)
 E_VOC_hourly = []
 hrs_list = [1+X for X in range(number_of_hours)]
@@ -207,8 +208,8 @@ for i in range(len(hrs_list)):
     E_VOC = f21.variables['E_voc'][:][0]
     E_VOC_hourly.append(E_VOC)
 
-pattern_22 = '6_emisanthro_nemo/2019/'+dir_month.replace(dir_year,'2019')+'/E_pm25_0p01_regrid_data.nc'
-filename_22 = dir_ + pattern_22
+pattern_22 = 'Emis_NEMO/2019/'+dir_month.replace(dir_year,'2019')+'/E_pm25_0p01_regrid_data.nc'
+filename_22 = dir_2 + pattern_22
 f22 = xr.open_dataset(filename_22)
 E_PM25_hourly = []
 hrs_list = [1+X for X in range(number_of_hours)]
@@ -216,8 +217,8 @@ for i in range(len(hrs_list)):
     E_PM25 = f22.variables['E_pm25'][:][0]
     E_PM25_hourly.append(E_PM25)
 
-pattern_23 = '6_emisanthro_nemo/2019/'+dir_month.replace(dir_year,'2019')+'/E_so2_0p01_regrid_data.nc'
-filename_23 = dir_ + pattern_23
+pattern_23 = 'Emis_NEMO/2019/'+dir_month.replace(dir_year,'2019')+'/E_so2_0p01_regrid_data.nc'
+filename_23 = dir_2 + pattern_23
 f23 = xr.open_dataset(filename_23)
 E_SO2_hourly = []
 hrs_list = [1+X for X in range(number_of_hours)]
@@ -238,7 +239,7 @@ print('emis so2 type',type(E_SO2_hourly))
 '''
 print('7 distance')
 
-pattern_24 = '7_Distance/Distance_0p01.nc'
+pattern_24 = '7_prepare_Distance/Distance_0p01.nc'
 filename_24 = dir_ + pattern_24
 f24 = xr.open_dataset(filename_24)
 

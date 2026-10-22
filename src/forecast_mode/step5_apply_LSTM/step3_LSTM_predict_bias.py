@@ -11,14 +11,14 @@ import joblib
 '''
 1) load LSTM model
 '''
-dir_lstm ='/data/aqf3/beiming.tang/DAFCOM/code/step4_ML_LSTM/IncludeJulianDay/Test_LSTM_configure/'
-pattern_lstm = 'lstm_model_2025JantoApr_echo10batch48.h5'
-lstm_model = load_model(dir_lstm+pattern_lstm)
+dir_lstm ='/scratch3/NCEPDEV/stmp/Beiming.Tang/Project/Dafcom/Code/step4_ML_LSTM/'
+pattern_lstm = 'lstm_model_2026_01to04.h5'
+lstm_model = load_model(dir_lstm+pattern_lstm, compile=False)
 
 print('finish load model')
 
-Scaler_X = joblib.load('Scaler_X.save')
-Scaler_Y = joblib.load('Scaler_Y.save')
+Scaler_X = joblib.load('./Scaler_X.save')
+Scaler_Y = joblib.load('./Scaler_Y.save')
 print('finish section 1')
 
 
@@ -59,6 +59,8 @@ V25 = D4
 V26 = D5
 V27 = hour_matrix
 V28 = day_matrix
+
+
 print('start section 2')
 data_sum_1 = np.stack([V1,V2,V3,V4,V5,V6,V7,V8,V9,V10,
                          V11,V12,V13,V14,V15,V16,V17,V18,V19,V20,
@@ -91,7 +93,7 @@ print('finish section 3')
 '''
 4) save into netcdf
 '''
-ft = Dataset('LSTM_Bias_0p01.nc','w',format='NETCDF4')
+ft = Dataset('LSTM_Log_PM25_0p01.nc','w',format='NETCDF4')
 
 time = ft.createDimension('time',None)
 lat  = ft.createDimension('lat',2400)
@@ -105,7 +107,7 @@ LON = ft.createVariable('lon','f4',('lat','lon'))
 LON.units = ''
 LON.description = ''
 
-LSTM_BIAS_PM25 = ft.createVariable('lstm_bias_pm25','f4',('time','lat','lon'))
+LSTM_BIAS_PM25 = ft.createVariable('lstm_log_pm25','f4',('time','lat','lon'))
 LSTM_BIAS_PM25.units = ''
 LSTM_BIAS_PM25.description = ''
 

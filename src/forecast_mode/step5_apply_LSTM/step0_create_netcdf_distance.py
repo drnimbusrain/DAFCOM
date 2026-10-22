@@ -15,9 +15,9 @@ import xarray as xr
 0) initialization
 '''
 
-dir_= '/data/aqf3/beiming.tang/DAFCOM/data/'
-dir_year='2025'
-dir_month='2025_04'
+dir_= '/scratch3/NCEPDEV/stmp/Beiming.Tang/Project/Dafcom/Data/'
+dir_year='2026'
+dir_month='2026_01'
 #date = 27
 
 number_of_hours= 96
@@ -29,7 +29,7 @@ number_of_hours= 96
 '''
 print('0 meteo')
 
-pattern_0 = '0_meteo/'+dir_year+'/'+dir_month+'/evaporation_0p01.nc'
+pattern_0 = '0_prepare_Meteo/step2_regrid/'+dir_year+'/'+dir_month+'/evaporation_0p01.nc'
 filename_0 = dir_+pattern_0
 f0= Dataset(filename_0,'r')
 LAT_ = f0.variables['lat'][:]

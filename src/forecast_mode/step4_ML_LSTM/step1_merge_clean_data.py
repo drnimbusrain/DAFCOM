@@ -10,7 +10,9 @@ import pandas as pd
 '''
 1) open data and merge
 '''
-dir_ = '/data/aqf3/beiming.tang/DAFCOM/data/PM25/interpolate_xlsx_files/'
+year='2026'
+label_month='01to04'
+dir_ = '/scratch3/NCEPDEV/stmp/Beiming.Tang/Project/Dafcom/Data/interpoalted_xlsx_files/'+year+'/'
 
 day_list = ['01_01','01_02','01_03','01_04','01_05','01_06','01_07','01_08','01_09','01_10',
             '01_11','01_12','01_13','01_14','01_15','01_16','01_17','01_18','01_19','01_20',
@@ -28,7 +30,7 @@ day_list = ['01_01','01_02','01_03','01_04','01_05','01_06','01_07','01_08','01_
 
 df_list = []
 for day in day_list:
-    pattern_day = 'CONUS_PM25_2025_'+day+'.xlsx'
+    pattern_day = 'CONUS_PM25_'+year+'_'+day+'.xlsx'
     df_day = pd.read_excel(dir_+pattern_day)
     df_list.append(df_day)
 
@@ -47,7 +49,7 @@ df_drop_duplicate = df_drop_nan.drop_duplicates(subset=['site_index','time_utc']
 df_sort = df_drop_duplicate.sort_values(by=['site_index','time_utc']).reset_index(drop=True)
 
 '''
-4) add a column BIAS= obs-pm25 - ufs-pm25
+4) add a column LOG=Log(obs)
 '''
 df_sort['log_pm25'] = np.log(df_sort['airnow_obs_pm25'])
 
@@ -67,7 +69,7 @@ df_sort['day_of_year']=day_of_year
 '''
 #df_sort.to_excel('PM25_2025_JanToApr_HourlyData.xlsx',sheet_name='PM25',engine='xlsxwriter')
 
-df_sort.to_csv('PM25_2025JanToApr_HourlyData_LOG.csv',index=False)
+df_sort.to_csv('PM25_'+year+'_'+label_month+'_HourlyData_LOG.csv',index=False)
 
 
 

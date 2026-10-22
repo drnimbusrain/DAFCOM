@@ -14,8 +14,8 @@ SECTION 1. sequence prepare
 '''
 1-1) open csv
 '''
-dir_ = '/data/aqf3/beiming.tang/DAFCOM/code/step4_ML_LSTM/IncludeJulianDay/Exclude_Spatial/Log_PM25/'
-pattern = 'PM25_2025JanToApr_HourlyData_LOG.csv'
+dir_ = '/scratch3/NCEPDEV/stmp/Beiming.Tang/Project/Dafcom/Code/step4_ML_LSTM/'
+pattern = 'PM25_2026_01to04_HourlyData_LOG.csv'
 df = pd.read_csv(dir_+pattern)
 
 '''
@@ -153,11 +153,11 @@ plt.plot(history.history['val_loss'], label='Validation Loss')
 plt.legend()
 plt.title("LSTM Training Loss")
 #plt.show()
-plt.savefig('f1.LSTM_training_loss_echo10batch24.png')
+plt.savefig('f1.LSTM_training_loss.png')
 
 
 # Save the trained model
-model.save("lstm_model_2025JantoApr_echo10batch48.h5")
+model.save("lstm_model_2026_01to04.h5")
 
 '''
 SECTION 2. save into csv
