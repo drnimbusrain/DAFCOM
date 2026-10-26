@@ -8,8 +8,8 @@ Created on Fri May 23 16:34:56 2025
 import numpy as np
 import pandas as pd
 
-dir_ = '/Users/beiming.tang/Desktop/1 year NOAA forecast run/Data/ml_data/'
-pattern1 = 'PM25_2025_01to04_HourlyData_LOG.csv'
+dir_ = '/scratch3/NCEPDEV/stmp/Beiming.Tang/Project/Dafcom/Data/ml_files/'
+pattern1 = 'PM25_2026_01to04_HourlyData_LOG.csv'
 df1 = pd.read_csv(dir_+pattern1)
 
 pattern2 = 'lstm_predict_siteonly_logPM.csv'
@@ -19,4 +19,4 @@ merge_df = pd.merge(df1, df2, on=['site_index','time_utc'],how='inner')   #only 
 
 
 # test_df = merge_df.dropna()
-merge_df.to_csv('merged_file_for_xgboost_training.csv',index=False)
+merge_df.to_csv(dir_+'merged_file_for_xgboost_training.csv',index=False)

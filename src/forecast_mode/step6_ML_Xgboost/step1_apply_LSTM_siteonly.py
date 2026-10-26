@@ -15,14 +15,14 @@ from datetime import timedelta
 '''
 1) load LSTM model
 '''
-dir_lstm ='/data/aqf3/beiming.tang/DAFCOM/code/step4_ML_LSTM/IncludeJulianDay/Exclude_Spatial/Log_PM25/'
-pattern_lstm = 'lstm_model_2025JantoApr_echo10batch48.h5'
+dir_lstm ='/scratch3/NCEPDEV/stmp/Beiming.Tang/Project/Dafcom/Data/ml_files/'
+pattern_lstm = 'lstm_model_2026_01to04.h5'
 lstm_model = load_model(dir_lstm+pattern_lstm)
 
 Scaler_X = joblib.load(dir_lstm+'Scaler_X.save')
 Scaler_Y = joblib.load(dir_lstm+'Scaler_Y.save')
 
-pattern_csv = 'PM25_2025_01to04_HourlyData_LOG.csv'
+pattern_csv = 'PM25_2026_01to04_HourlyData_LOG.csv'
 df = pd.read_csv(dir_lstm+pattern_csv)
 print('1 finish log mode')
 
