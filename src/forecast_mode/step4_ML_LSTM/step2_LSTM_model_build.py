@@ -41,7 +41,7 @@ for i in range(len(site_list)):
             # print(i)
             time_start = time_list[i]
             time_end = time_list[i+time_step-1]
-            if time_start+timedelta(hours=time_step) == time_end:
+            if time_start+timedelta(hours=time_step-1) == time_end:
                 squence_line_start_list.append(i)
                 
 print(len(squence_line_start_list))
