@@ -12,6 +12,9 @@ from datetime import datetime as dt
 '''
 1) load LSTM model
 '''
+start_time= dt(2026,4,27,0,0,0)
+end_time=   dt(2026,5,1,0,0,0)
+
 dir_lstm ='/scratch3/NCEPDEV/stmp/Beiming.Tang/Project/Dafcom/Data/ml_files/'
 pattern_lstm = 'lstm_model_2026_01to04.h5'
 lstm_model = load_model(dir_lstm+pattern_lstm)
@@ -27,7 +30,7 @@ df = pd.read_csv(dir_lstm+pattern_csv)
 '''
 df['time_utc'] = pd.to_datetime(df['time_utc'],format='%Y-%m-%d %H:%M:%S')
 
-df_4days = df[(df['time_utc']>=dt(2026,4,27,0,0,0)) & (df['time_utc'] < dt(2026,5,1,0,0,0))]
+df_4days = df[(df['time_utc']>=start_time) & (df['time_utc'] < end_time)]
 print('df 4 days shape',np.shape(df_4days))
 
 '''
