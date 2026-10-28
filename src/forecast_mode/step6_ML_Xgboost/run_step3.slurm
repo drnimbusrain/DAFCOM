@@ -5,13 +5,13 @@
 #SBATCH --error=%j.err
 
 #SBATCH --account=arl                                                                                                                                                                                                                
-#SBATCH --qos=batch                                                                                                                                                                                                                  
+#SBATCH --qos=long                                                                                                                                                                                                                  
 #SBATCH --partition=u1-compute
 
 #SBATCH --nodes=1                                                                                                                                                                                                                    
 #SBATCH --ntasks-per-node=1                                                                                                                                                                                                        
 #SBATCH --cpus-per-task=16                                                                                                                                                                                                            
-#SBATCH --time=00-08:00:00 
+#SBATCH --time=02-00:00:00 
 
 #SBATCH --mem=128G
 

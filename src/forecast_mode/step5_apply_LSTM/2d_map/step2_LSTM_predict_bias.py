@@ -11,14 +11,14 @@ import joblib
 '''
 1) load LSTM model
 '''
-dir_lstm ='/scratch3/NCEPDEV/stmp/Beiming.Tang/Project/Dafcom/Code/step4_ML_LSTM/'
+dir_lstm ='/scratch3/NCEPDEV/stmp/Beiming.Tang/Project/Dafcom/Data/ml_files/'
 pattern_lstm = 'lstm_model_2026_01to04.h5'
 lstm_model = load_model(dir_lstm+pattern_lstm, compile=False)
 
 print('finish load model')
 
-Scaler_X = joblib.load('./Scaler_X.save')
-Scaler_Y = joblib.load('./Scaler_Y.save')
+Scaler_X = joblib.load(dir_lstm+'/Scaler_X.save')
+Scaler_Y = joblib.load(dir_lstm+'/Scaler_Y.save')
 print('finish section 1')
 
 
@@ -62,12 +62,12 @@ V28 = day_matrix
 
 
 print('start section 2')
-data_sum_1 = np.stack([V1,V2,V3,V4,V5,V6,V7,V8,V9,V10,
-                         V11,V12,V13,V14,V15,V16,V17,V18,V19,V20,
-                     V21,V22,V23,V24,V25,V26,V27,V28],axis=0) #dim = (28,96,2400,6000)
-data_sum_2 = data_sum_1.transpose(1,2,3,0)                    #dim = (96,2400,6000,28)
-data_sum_3 = data_sum_2.reshape(96,-1,28)                     #dim = (96,14400000,28)
-data_sum_4 = data_sum_3.transpose(1,0,2)                      #dim = (14400000,96,28)
+data_sum_1 = np.stack([V1, V2, V3, V4, V5, V6, V7, V8, V9, V10,
+                       V11,V12,V13,V14,V15,V16,V17,V18,V19,V20,
+                       V21,V22,V23,V24,V25,V26,V27,V28],axis=0) #dim = (28,96,2400,6000)
+data_sum_2 = data_sum_1.transpose(1,2,3,0)                      #dim = (96,2400,6000,28)
+data_sum_3 = data_sum_2.reshape(96,-1,28)                       #dim = (96,14400000,28)
+data_sum_4 = data_sum_3.transpose(1,0,2)                        #dim = (14400000,96,28), [sample, time_steps,feature]
 print('finish section 2')
 
 
