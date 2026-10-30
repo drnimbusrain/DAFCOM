@@ -12,14 +12,14 @@ import sys
 import xgboost as xgb
 import pandas as pd
 
-dir_model = '/Users/beiming.tang/Desktop/1 year NOAA forecast run/Data/ml_data/'
-pattern_xgb = 'xgb_model_2025JanToApr.joblib'
+dir_model = '/scratch3/NCEPDEV/stmp/Beiming.Tang/Project/Dafcom/Data/step6_xxx/'  #change here
+pattern_xgb = 'xgb_model_2025JanToApr.joblib'       #change here
 model = joblib.load(dir_model+pattern_xgb)
 
 
-
+dir_csv='/scratch3/NCEPDEV/stmp/Beiming.Tang/Project/Dafcom/Data/step7_xgb_apply/'
 pattern_csv = '3_merged_file_for_xgboost.csv'
-df = pd.read_csv(dir_model+pattern_csv)
+df = pd.read_csv(dir_csv+pattern_csv)
 
 columns = list(df.columns)
 

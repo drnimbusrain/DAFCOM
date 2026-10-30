@@ -15,15 +15,15 @@ from datetime import timedelta
 '''
 1) load LSTM model
 '''
-dir_lstm ='/data/aqf3/beiming.tang/DAFCOM/code/step4_train_LSTM/IncludeJulianDay/Exclude_Spatial/Log_PM25/'
-pattern_lstm = 'lstm_model_2025JantoApr_echo10batch48.h5'
+dir_lstm ='/scratch3/NCEPDEV/stmp/Beiming.Tang/Project/Dafcom/Data/step4_lstm_train/'
+pattern_lstm = 'lstm_model_2026_01to04.h5'
 lstm_model = load_model(dir_lstm+pattern_lstm)
 
 Scaler_X = joblib.load(dir_lstm+'Scaler_X.save')
 Scaler_Y = joblib.load(dir_lstm+'Scaler_Y.save')
 
-dir_csv = '/data/aqf3/beiming.tang/DAFCOM/code/step7_apply_Xgboost/site_only/'
-pattern_csv = 'PM25_2025_May01to07_HourlyData_LOG.csv'
+dir_csv = '/scratch3/NCEPDEV/stmp/Beiming.Tang/Project/Dafcom/Data/step7_xgb_apply/'
+pattern_csv = 'PM25_2026_Apr01to07_HourlyData_LOG.csv'
 df = pd.read_csv(dir_csv+pattern_csv)
 print('1 finish log mode')
 
@@ -90,7 +90,7 @@ print('6 Y pred shape',np.shape(Y_pred_3))
 '''
 7) write into csv
 '''
-Y_pred_1hr = Y_pred_3[:,0,:]   #dim = (2617969,1)
+Y_pred_1hr = Y_pred_3[:,0,:]   #dim = (2617969,1), use only the 1st hour prediction
 print('7 Y pred 1hr',np.shape(Y_pred_1hr))
 
 df_out = pd.DataFrame(Y_pred_1hr,columns=['lstm_predict_log_pm25'])

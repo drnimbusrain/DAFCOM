@@ -10,13 +10,18 @@ import pandas as pd
 '''
 1) open data and merge
 '''
-dir_ = '/data/aqf3/beiming.tang/DAFCOM/data/PM25/interpolate_xlsx_files/'
+year='2026'
+pattern='Apr01to07'
+dir_output='./'
 
-day_list = ['05_01','05_02','05_03','05_04','05_05','05_06','05_07']
+dir_ = '/scratch3/NCEPDEV/stmp/Beiming.Tang/Project/Dafcom/Data/interpoalted_xlsx_files/'+year+'/'
+#day_list = ['05_01','05_02','05_03','05_04','05_05','05_06','05_07']
+
+day_list = ['04_01','04_02','04_03','04_04','04_05','04_06','04_07']
 
 df_list = []
 for day in day_list:
-    pattern_day = 'CONUS_PM25_2025_'+day+'.xlsx'
+    pattern_day = 'CONUS_PM25_'+year+'_'+day+'.xlsx'
     df_day = pd.read_excel(dir_+pattern_day)
     df_list.append(df_day)
 
@@ -55,7 +60,7 @@ df_sort['day_of_year']=day_of_year
 '''
 #df_sort.to_excel('PM25_2025_JanToApr_HourlyData.xlsx',sheet_name='PM25',engine='xlsxwriter')
 
-df_sort.to_csv('PM25_2025_May01to07_HourlyData_LOG.csv',index=False)
+df_sort.to_csv(dir_output+'PM25_'+year+'_'+pattern+'_HourlyData_LOG.csv',index=False)
 
 
 

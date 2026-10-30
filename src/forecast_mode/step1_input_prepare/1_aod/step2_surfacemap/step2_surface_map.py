@@ -11,8 +11,8 @@ import fnmatch
 1) get data in
 '''
 variable_name_list = ['aod']
-month='04'
-dir_data = '/scratch3/NCEPDEV/stmp/Beiming.Tang/Project/Dafcom/Code/step1_input_prepare/1_aod/'+month+'/'
+month='05'
+dir_data = '/scratch3/NCEPDEV/stmp/Beiming.Tang/Project/Dafcom_git/src/forecast_mode/step1_input_prepare/1_aod/step1_bev/'
 pattern  = 'BEV_aod*'
 
 data_list_raw = fnmatch.filter(os.listdir(dir_data),pattern)
