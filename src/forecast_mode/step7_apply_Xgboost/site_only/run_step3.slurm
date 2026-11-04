@@ -8,13 +8,13 @@
 #SBATCH --ntasks-per-node=1
 #SBATCH --cpus-per-task=16
 #SBATCH --time=02:00:00
-#SBATCH --mem=128G
+#SBATCH --mem=32G
 #SBATCH --job-name="step7"
 
 echo "================================"
 echo "Job ID: $SLURM_JOB_ID"
 echo "Start time: $(date)"
-echo "Requested memory: 128 GB"
+echo "Requested memory: 32 GB"
 echo "Allocated CPUs: $SLURM_CPUS_PER_TASK"
 echo "================================"
 

@@ -15,7 +15,7 @@ from datetime import datetime as dt
 start_time= dt(2026,4,27,0,0,0)
 end_time=   dt(2026,5,1,0,0,0)
 
-dir_lstm ='/scratch3/NCEPDEV/stmp/Beiming.Tang/Project/Dafcom/Data/ml_files/'
+dir_lstm ='/scratch3/NCEPDEV/stmp/Beiming.Tang/Project/Dafcom/Data/step4_lstm_train/'
 pattern_lstm = 'lstm_model_2026_01to04.h5'
 lstm_model = load_model(dir_lstm+pattern_lstm)
 

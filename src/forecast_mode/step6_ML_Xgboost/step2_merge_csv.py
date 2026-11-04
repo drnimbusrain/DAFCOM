@@ -8,7 +8,7 @@ Created on Fri May 23 16:34:56 2025
 import numpy as np
 import pandas as pd
 
-dir_ = '/scratch3/NCEPDEV/stmp/Beiming.Tang/Project/Dafcom/Data/ml_files/'
+dir_ = '/scratch3/NCEPDEV/stmp/Beiming.Tang/Project/Dafcom/Data/step4_lstm_train/'
 pattern1 = 'PM25_2026_01to04_HourlyData_LOG.csv'
 df1 = pd.read_csv(dir_+pattern1)
 

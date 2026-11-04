@@ -8,19 +8,19 @@
 #SBATCH --ntasks-per-node=1
 #SBATCH --cpus-per-task=16
 #SBATCH --time=02:00:00
-#SBATCH --mem=128G
+#SBATCH --mem=64G
 #SBATCH --job-name="step7"
 
 echo "================================"
 echo "Job ID: $SLURM_JOB_ID"
 echo "Start time: $(date)"
-echo "Requested memory: 128 GB"
+echo "Requested memory: 64 GB"
 echo "Allocated CPUs: $SLURM_CPUS_PER_TASK"
 echo "================================"
 
 # Run Python and record resource usage
 /usr/bin/time -v -o "${SLURM_JOB_ID}.usage" \
-    python -u step6_plots.py
+    python -u step6_plots_new.py
 
 status=$?
 

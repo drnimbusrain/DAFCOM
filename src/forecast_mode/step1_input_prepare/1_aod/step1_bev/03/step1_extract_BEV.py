@@ -11,7 +11,7 @@ import fnmatch
 1) read data from UFS-AQM output
 '''
 year_list  = ['2026']
-month_list = ['05']
+month_list = ['03']
 day_list =   ['01','02','03','04','05','06','07','08','09','10',
               '11','12','13','14','15','16','17','18','19','20',
               '21','22','23','24','25','26','27','28','29','30',
@@ -29,7 +29,7 @@ for year in year_list:
             filelist = np.sort(ufs_aqm_list_raw)
 
             #for i in range(len(filelist)):   #this is 72 hrs forecasts
-            for i in range(24): #use only the 24 hours forecast
+            for i in range(1,25): #use only the 24 hours forecast
                 filename=dir_data+filelist[i]
                 f=Dataset(filename,'r')
     

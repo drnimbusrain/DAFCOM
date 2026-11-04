@@ -14,7 +14,7 @@ SECTION 1. sequence prepare
 '''
 1-1) open csv
 '''
-dir_ = '/scratch3/NCEPDEV/stmp/Beiming.Tang/Project/Dafcom/Data/ml_files/'
+dir_ = '/scratch3/NCEPDEV/stmp/Beiming.Tang/Project/Dafcom/Data/step4_lstm_train/'
 pattern = 'PM25_2026_01to04_HourlyData_LOG.csv'
 df = pd.read_csv(dir_+pattern)
 

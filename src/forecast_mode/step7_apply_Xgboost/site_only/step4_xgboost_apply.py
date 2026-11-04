@@ -12,13 +12,13 @@ import sys
 import xgboost as xgb
 import pandas as pd
 
-dir_model = '/scratch3/NCEPDEV/stmp/Beiming.Tang/Project/Dafcom/Data/step6_xxx/'  #change here
-pattern_xgb = 'xgb_model_2025JanToApr.joblib'       #change here
+dir_model = '/scratch3/NCEPDEV/stmp/Beiming.Tang/Project/Dafcom/Data/step6_xgb_train/'
+pattern_xgb = 'xgb_model_2026_01to04.joblib'
 model = joblib.load(dir_model+pattern_xgb)
 
 
-dir_csv='/scratch3/NCEPDEV/stmp/Beiming.Tang/Project/Dafcom/Data/step7_xgb_apply/'
-pattern_csv = '3_merged_file_for_xgboost.csv'
+dir_csv='/scratch3/NCEPDEV/stmp/Beiming.Tang/Project/Dafcom/Data/step7_xgb_apply/site_only/'
+pattern_csv = '3_merged_file_for_xgboost_May04to31.csv'
 df = pd.read_csv(dir_csv+pattern_csv)
 
 columns = list(df.columns)
@@ -50,7 +50,7 @@ X = df_features_order.iloc[:,5:]
 
 
 
-with open('xgb_lstm_ufs_predictions.csv','w') as f:
+with open('xgb_lstm_ufs_predictions_May04to31.csv','w') as f:
     f.write('site_index,time,lat,lon,xgb_predictions_pm25,lstm_pm25,ufs_pm25,obs_pm25\n')
     for i in range(len(X)):
     # for i in range(5):
@@ -64,3 +64,5 @@ with open('xgb_lstm_ufs_predictions.csv','w') as f:
         ufs_pm25 = df_features_order.iloc[i,17]
         lstm_pm25 = np.exp(df_features_order.iloc[i,24])    #covert log(pm)  to pm
         f.write(f"{site_index},{time},{lat},{lon},{xgb_pred},{lstm_pm25},{ufs_pm25},{obs}\n")
+
+

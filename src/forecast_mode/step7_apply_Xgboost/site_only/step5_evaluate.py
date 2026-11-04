@@ -8,8 +8,8 @@ Created on Fri May 30 11:09:20 2025
 import numpy as np
 import pandas as pd
 
-dir_source = '/Users/beiming.tang/Desktop/1 year NOAA forecast run/code/code_xgboost_apply/'
-pattern_csv = 'xgb_lstm_ufs_predictions.csv'
+dir_source = '/scratch3/NCEPDEV/stmp/Beiming.Tang/Project/Dafcom/Data/step7_xgb_apply/site_only/'
+pattern_csv = 'xgb_lstm_ufs_predictions_May04to31.csv'
 
 df = pd.read_csv(dir_source+pattern_csv)
 

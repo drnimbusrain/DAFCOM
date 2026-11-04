@@ -22,8 +22,8 @@ lstm_model = load_model(dir_lstm+pattern_lstm)
 Scaler_X = joblib.load(dir_lstm+'Scaler_X.save')
 Scaler_Y = joblib.load(dir_lstm+'Scaler_Y.save')
 
-dir_csv = '/scratch3/NCEPDEV/stmp/Beiming.Tang/Project/Dafcom/Data/step7_xgb_apply/'
-pattern_csv = 'PM25_2026_Apr01to07_HourlyData_LOG.csv'
+dir_csv = '/scratch3/NCEPDEV/stmp/Beiming.Tang/Project/Dafcom/Data/step7_xgb_apply/site_only/'
+pattern_csv = 'PM25_2026_May01to31_HourlyData_LOG.csv'
 df = pd.read_csv(dir_csv+pattern_csv)
 print('1 finish log mode')
 
@@ -97,7 +97,7 @@ df_out = pd.DataFrame(Y_pred_1hr,columns=['lstm_predict_log_pm25'])
 df_out['time_utc'] = squence_time_predict_list
 df_out['site_index'] = squence_site_list
 
-df_out.to_csv('lstm_predict_siteonly_logPM.csv')
+df_out.to_csv(dir_csv+'lstm_predict_siteonly_May04to31_logPM.csv')
 print('8 finish all works')
 
 

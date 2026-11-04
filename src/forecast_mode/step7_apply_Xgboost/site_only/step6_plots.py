@@ -9,15 +9,18 @@ import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
 from mpl_toolkits.basemap import Basemap
-from datetime import datetime as dt
+from datetime import datetime as dt,timedelta
 
-dir_source = '/Users/beiming.tang/Desktop/1 year NOAA forecast run/code/code_xgboost_apply/'
-pattern_csv = 'xgb_lstm_ufs_predictions.csv'
-
+dir_source = '/scratch3/NCEPDEV/stmp/Beiming.Tang/Project/Dafcom/Data/step7_xgb_apply/site_only/'
+pattern_csv = 'xgb_lstm_ufs_predictions_May04to31.csv'
 df = pd.read_csv(dir_source+pattern_csv)
 
-start_time = dt(2025,5,7,0,0,0)
-end_time = dt(2025,5,8,0,0,0)
+dir_output= '/scratch3/NCEPDEV/stmp/Beiming.Tang/Project/Dafcom/Data/step7_xgb_apply/site_only/plot/'
+
+
+start_time = dt(2026,5,7,0,0,0)
+end_time =   start_time + timedelta(days=1)
+
 file_name = str(start_time).replace(' 00:00:00','')
 df['time'] = pd.to_datetime(df['time'],format='%Y-%m-%d %H:%M:%S')
 df_time =  df[(df['time']>=start_time) & (df['time'] < end_time)]
@@ -93,7 +96,7 @@ axs[2].set_title ('PM2.5 bias (UFS-AQM - obs)\n'+file_name)
 
 plt.tight_layout()
 
-plt.savefig(file_name+'_predict_bias_pm25.png',dpi = 600)
+plt.savefig(dir_output+file_name+'_predict_bias_pm25.png',dpi = 600)
 
 
 
