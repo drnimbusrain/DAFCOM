@@ -54,43 +54,68 @@ V20 = hour_matrix
 V21 = day_matrix
 
 
-print('start section 2')
 data_sum_1 = np.stack([V1, V2, V3, V4, V5, V6, V7, V8, V9, V10,
                        V11,V12,V13,V14,V15,V16,V17,V18,V19,V20,
-                       V21],axis=0)                             #dim = (21,96,2400,6000)
-data_sum_2 = data_sum_1.transpose(1,2,3,0)                      #dim = (96,2400,6000,21)
-data_sum_3 = data_sum_2.reshape(96,-1,21)                       #dim = (96,14400000,21)
-data_sum_4 = data_sum_3.transpose(1,0,2)                        #dim = (14400000,96,21), [sample, time_steps,feature]
-print('finish section 2')
+                       V21],axis=0)                             
+n_features, nt, ny, nx = data_sum_1.shape
+n_grid = ny * nx
+print('data_sum_1:', data_sum_1.shape)
 
+data_sum_2 = data_sum_1.transpose(1,2,3,0)                      
+print('data_sum_2:', data_sum_2.shape)
+X_2d = data_sum_2.reshape(-1, n_features)
+print('X_2d:', X_2d.shape)
+if hasattr(Scaler_X, 'feature_names_in_'):
+    X_2d = pd.DataFrame(
+        X_2d,
+        columns=Scaler_X.feature_names_in_,
+        copy=False
+    )
+X_2d_scaled = Scaler_X.transform(X_2d)
+print('X_2d_scaled:', X_2d_scaled.shape)
 
+data_sum_3 = X_2d_scaled.reshape(nt, n_grid, n_features)
+print('data_sum_3:', data_sum_3.shape)
 
-
-
-
-
-
+data_sum_4 = data_sum_3.transpose(1,0,2)                        
+print('data_sum_4:', data_sum_4.shape)
 
 
 '''
 3) make prediction
 '''
 X_input = data_sum_4
-Y_pred_1  = lstm_model.predict(X_input)         #dim = (1440000,24,1)
-print('finish prediction')
-Y_pred_2 = Y_pred_1.reshape(2400,3000,24)       #dim = (2400,6000,24)
-Y_pred_3 = Y_pred_2.transpose(2,0,1)            #dim = (24,2400,6000)
+print('X_input:', X_input.shape)
 
-print('finish section 3')
+if tuple(X_input.shape[1:]) != tuple(lstm_model.input_shape[1:]):
+    raise ValueError(
+        f'Input shape mismatch: {X_input.shape}; '
+        f'model expects {lstm_model.input_shape}'
+    )
+
+Y_pred_1  = lstm_model.predict(X_input)         
+n_forecast = Y_pred_1.shape[1] 
+print('Y_pred_1:', Y_pred_1.shape)
+
+Y_pred_2 = Y_pred_1.reshape(ny, nx, n_forecast)
+print('Y_pred_2:', Y_pred_2.shape)
+
+Y_pred_3 = Y_pred_2.transpose(2, 0, 1)
+print('Y_pred_3 before inverse scaling:', Y_pred_3.shape)
+
+Y_2d_scaled = Y_pred_3.reshape(-1, 1)
+Y_2d_log = Scaler_Y.inverse_transform(Y_2d_scaled)
+Y_pred_3 = Y_2d_log.reshape(n_forecast, ny, nx)
+Y_pred_4 = np.exp(Y_pred_3)
 
 '''
 4) save into netcdf
 '''
-ft = Dataset('LSTM_Log_PM25_0p01_EastCONUS.nc','w',format='NETCDF4')
+ft = Dataset('LSTM_PM25_0p01_EastCONUS.nc','w',format='NETCDF4')
 
 time = ft.createDimension('time',None)
-lat  = ft.createDimension('lat',2400)
-lon  = ft.createDimension('lon',3000)
+lat  = ft.createDimension('lat',ny)
+lon  = ft.createDimension('lon',nx)
 
 LAT = ft.createVariable('lat','f4',('lat','lon'))
 LAT.units = ''
@@ -100,13 +125,18 @@ LON = ft.createVariable('lon','f4',('lat','lon'))
 LON.units = ''
 LON.description = ''
 
-LSTM_BIAS_PM25 = ft.createVariable('lstm_log_pm25','f4',('time','lat','lon'))
-LSTM_BIAS_PM25.units = ''
-LSTM_BIAS_PM25.description = ''
+LSTM_log_PM25 = ft.createVariable('lstm_log_pm25','f4',('time','lat','lon'))
+LSTM_log_PM25.units = ''
+LSTM_log_PM25.description = ''
+
+LSTM_PM25 = ft.createVariable('lstm_pm25','f4',('time','lat','lon'))
+LSTM_PM25.units = ''
+LSTM_PM25.description = ''
 
 LAT[:,:]= LAT_hourly[0,:,:]
 LON[:,:]= LON_hourly[0,:,:]
-LSTM_BIAS_PM25[:,:,:]= Y_pred_3 
+LSTM_log_PM25[:,:,:]= Y_pred_3 
+LSTM_PM25[:,:,:]= Y_pred_4 
 
 ft.close()
 

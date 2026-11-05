@@ -384,13 +384,13 @@ with xr.open_dataset(distance_file) as ds:
     LAT_hourly = load_distance(ds['LAT'])
     LON_hourly = load_distance(ds['LON'])
 
-    D1 = load_distance(ds['D1'])
-    D2 = load_distance(ds['D2'])
-    D3 = load_distance(ds['D3'])
-    D4 = load_distance(ds['D4'])
-    D5 = load_distance(ds['D5'])
+#    D1 = load_distance(ds['D1'])
+#    D2 = load_distance(ds['D2'])
+#    D3 = load_distance(ds['D3'])
+#    D4 = load_distance(ds['D4'])
+#    D5 = load_distance(ds['D5'])
 
-print("D1 shape:", D1.shape)
+#print("D1 shape:", D1.shape)
 
 
 # ============================================================
@@ -458,11 +458,11 @@ variables = {
     'E_SO2_hourly': E_SO2_hourly,
     'LAT_hourly': LAT_hourly,
     'LON_hourly': LON_hourly,
-    'D1': D1,
-    'D2': D2,
-    'D3': D3,
-    'D4': D4,
-    'D5': D5,
+ #   'D1': D1,
+ #   'D2': D2,
+ #   'D3': D3,
+ #   'D4': D4,
+ #   'D5': D5,
     'hour_matrix': hour_matrix,
     'day_matrix': day_matrix
 }
