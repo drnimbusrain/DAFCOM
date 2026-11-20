@@ -8,13 +8,13 @@ Created on Fri May 23 16:34:56 2025
 import numpy as np
 import pandas as pd
 
-dir_xgb = '/data/aqf3/beiming.tang/DAFCOM/code/step7_apply_Xgboost/site_only/0501_to_0531/'
-pattern1 = '4_xgb_lstm_ufs_predictions.csv'
+dir_xgb = '/scratch3/NCEPDEV/stmp/Beiming.Tang/Project/Dafcom/Data/step7_xgb_apply/site_only/target_log_pm25/100in_mse/'
+pattern1 = 'xgb_lstm_ufs_predictions_May05to31.csv'
 df1 = pd.read_csv(dir_xgb+pattern1)
 print('df1',len(df1))
 
-dir_pmbc = '/data/aqf3/beiming.tang/DAFCOM/code/step8_compare_to_BiasCorrection/site_only/'
-pattern2 = '1_2025_May_01to31_HourlyData_PM25_BC.csv'
+dir_pmbc = '/scratch3/NCEPDEV/stmp/Beiming.Tang/Project/Dafcom/Data/step8_bc_compare/'
+pattern2 = '1_2026_May_01to31_HourlyData_PM25_BC.csv'
 df2 = pd.read_csv(dir_pmbc+pattern2)
 print('df2',len(df2))
 

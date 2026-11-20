@@ -8,7 +8,7 @@ Created on Fri May 30 11:09:20 2025
 import numpy as np
 import pandas as pd
 
-dir_source = '/data/aqf3/beiming.tang/DAFCOM/code/step8_compare_to_BiasCorrection/site_only/'
+dir_source = '/scratch3/NCEPDEV/stmp/Beiming.Tang/Project/Dafcom/Data/step8_bc_compare/'
 pattern_csv = '2_merged_xbg_and_pmbc.csv'
 
 df = pd.read_csv(dir_source+pattern_csv)

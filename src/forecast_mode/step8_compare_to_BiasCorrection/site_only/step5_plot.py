@@ -12,18 +12,18 @@ from mpl_toolkits.basemap import Basemap
 from datetime import datetime as dt
 from datetime import timedelta
 
-dir_source = '/data/aqf3/beiming.tang/DAFCOM/code/step8_compare_to_BiasCorrection/site_only/'
+dir_source = '/scratch3/NCEPDEV/stmp/Beiming.Tang/Project/Dafcom/Data/step8_bc_compare/'
 pattern_csv = '2_merged_xbg_and_pmbc.csv'
 
 df = pd.read_csv(dir_source+pattern_csv)
 
 
-day_list = [7,8,9,10,
+day_list = [5,6,7,8,9,10,
             11,12,13,14,15,16,17,18,19,20,
             21,22,23,24,25,26,27,28,29,30,
             31]
 for day in day_list:
-    start_time = dt(2025,5,day,0,0,0)
+    start_time = dt(2026,5,day,0,0,0)
     #end_time = dt(2025,5,8,0,0,0)
     end_time = start_time + timedelta(days=1)
 
