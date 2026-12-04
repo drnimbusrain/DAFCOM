@@ -2,8 +2,9 @@
 
 DAFCOM combines UFS air-quality predictors, observations, LSTM forecasts, and
 XGBoost refinement. The configurable Python package is the supported execution
-path on this branch. The legacy forecast and reanalysis script trees have been
-removed; their scientific reference implementations remain available in
+path on this branch. The upstream merge includes some date-specific legacy
+forecast scripts, but not the complete legacy trees. Earlier scientific
+reference implementations remain available in
 [Git history](https://github.com/drnimbusrain/DAFCOM/tree/bddff9f9593759bdbe5047e428aa49627d3ce8c0/src).
 The package does not depend on those scripts or implement the legacy reanalysis
 research workflows.
