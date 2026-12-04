@@ -24,6 +24,7 @@ dependencies = [
 [project.optional-dependencies]
 ml = ["tensorflow>=2.15", "xgboost>=2"]
 regrid = ["xesmf>=0.8"]
+grib = ["pygrib>=2.1"]
 excel = ["openpyxl>=3.1"]
 test = ["pytest>=7", "ruff>=0.6"]
 

@@ -15,6 +15,7 @@ def assemble(config, day, domain):
     times = pd.date_range(day, periods=config.models.lstm.forecast_hours, freq="h")
     output = product(config, "forecast", domain=domain, day=day)
     units = config.variables[config.models.model_variable].units
+    all_hours = config.models.xgb_grid_horizon == "all_hours"
     with atomic_path(output) as temporary:
         with Dataset(temporary, "w", format="NETCDF4") as target:
             target.createDimension("time", len(times))
@@ -40,13 +41,19 @@ def assemble(config, day, domain):
                 ),
             )
             xgb = target.createVariable(
-                "xgb_predictions_pm25", "f4", ("lat", "lon"), zlib=True, complevel=1
+                "xgb_predictions_pm25",
+                "f4",
+                ("time", "lat", "lon") if all_hours else ("lat", "lon"),
+                zlib=True,
+                complevel=1,
             )
             lstm.units = xgb.units = units
             target.Conventions = "CF-1.8"
             target.domain = domain
             target.forecast_reference_time = pd.Timestamp(day).isoformat()
-            xgb.valid_time = pd.Timestamp(day).isoformat()
+            target.xgb_grid_horizon = config.models.xgb_grid_horizon
+            if not all_hours:
+                xgb.valid_time = pd.Timestamp(day).isoformat()
             for tile in tiles(grid):
                 path = product(config, "grid_predict", domain=domain, day=day, tile=tile.name)
                 ys, xs = tile.slices(grid)
@@ -60,11 +67,19 @@ def assemble(config, day, domain):
                     expected = (len(times), tile.y1 - tile.y0, tile.x1 - tile.x0)
                     if source.lstm_pm25.shape != expected:
                         raise ValueError(f"Forecast tile shape mismatch: {path}")
-                    if source.xgb_predictions_pm25.shape != expected[1:]:
+                    xgb_shape = expected if all_hours else expected[1:]
+                    if source.xgb_predictions_pm25.shape != xgb_shape:
                         raise ValueError(f"XGBoost forecast tile shape mismatch: {path}")
                     lstm_values = source.lstm_pm25.values
                     xgb_values = source.xgb_predictions_pm25.values
                     if not np.isfinite(lstm_values).all() or not np.isfinite(xgb_values).all():
                         raise ValueError(f"Nonfinite forecast tile: {path}")
                     lstm[:, ys, xs] = lstm_values
-                    xgb[ys, xs] = xgb_values
+                    if all_hours:
+                        xgb[:, ys, xs] = xgb_values
+                    else:
+                        xgb[ys, xs] = xgb_values
+    if config.diagnostics.forecast_maps:
+        from .diagnostics import forecast_maps
+
+        forecast_maps(config, day, domain, output)

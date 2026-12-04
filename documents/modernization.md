@@ -33,15 +33,22 @@ Its dataflow/model contracts differ from the tested Ursa scripts. This migration
 uses the modular/configuration direction without blindly merging incompatible
 scientific implementations or introducing a second regridding backend.
 
-The active implementation is now [`src/dafcom`](../src/dafcom/). The original
-legacy forecast and reanalysis trees were removed from this branch; an upstream
-merge brought back some date-specific forecast scripts, but not the complete
-trees. These scripts are not package dependencies. Reference scripts for
-real-data comparisons remain available in the
-[pre-removal source snapshot](https://github.com/drnimbusrain/DAFCOM/tree/bddff9f9593759bdbe5047e428aa49627d3ce8c0/src).
+The active implementation is now [`src/dafcom`](../src/dafcom/). Legacy
+forecast and reanalysis trees are excluded from this branch. Reference scripts
+remain in the [upstream merge snapshot](https://github.com/noaa-oar-arl/DAFCOM/tree/41e263e/src)
+and the [pre-removal source snapshot](https://github.com/drnimbusrain/DAFCOM/tree/bddff9f9593759bdbe5047e428aa49627d3ce8c0/src).
 Removing those trees does not establish scientific equivalence or operational
-acceptance, and the package does not replace the legacy reanalysis research
-workflows.
+acceptance, and the package does not replace legacy reanalysis workflows.
+
+The merge from upstream `41e263e` changed forecast stages 5-8, not stages 1-4.
+Date-copied LSTM grids and their scaler correction map to tiled, scaled LSTM
+inference; XGBoost 100/300-trial R2/MSE/MAE experiments map to configurable
+search and target transform; its 24-hour grid application is an explicit opt-in.
+The bias-correction GRIB2 conversion/interpolation maps to GRIB2 ingestion and
+the existing tiled regridding/station sampling. Daily station bias/RMSE and
+LSTM/XGBoost maps are optional reusable diagnostics. Ursa-specific filenames,
+job logs, fixed geographic plotting bounds and duplicated date scripts are not
+reproduced. Map plots use longitude/latitude axes without Basemap boundaries.
 
 ## Consolidated stage mapping
 
@@ -157,10 +164,10 @@ Retraining and scientific review are required:
    horizon. The first forecast hour, keyed by station/valid time, is used for
    XGBoost stacking, matching the refinement concept in legacy stages 6/7.
    Standalone gridded LSTM output covers the full horizon.
-7. XGBoost grid output is **only the first valid forecast hour**, consistent
-   with first-hour stacking training. Extending refinement to all leads requires
-   lead-aware training; the package does not silently apply that model to a
-   different lead distribution.
+7. XGBoost grid output defaults to **only the first valid forecast hour**,
+   consistent with first-hour stacking training. `xgb_grid_horizon: all_hours`
+   explicitly applies that same first-hour model to all LSTM leads as upstream
+   did; it is not lead-aware and requires separate scientific validation.
 8. Artifacts include scalers, model settings, training periods, and scientific
    input/grid contracts. Mismatches fail rather than loading arbitrary HDF5 or
    joblib artifacts from the old workflow.

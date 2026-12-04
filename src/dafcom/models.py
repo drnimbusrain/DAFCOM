@@ -32,7 +32,9 @@ def science_contract(config, domain):
     return {
         "domain": config.domains[domain].model_dump(mode="json", exclude={"tile_shape"}),
         "variables": {
-            name: spec.model_dump(mode="json", exclude={"source", "cycle_day_offsets", "leads"})
+            name: spec.model_dump(
+                mode="json", exclude={"source", "cycle_day_offsets", "leads", "format"}
+            )
             for name, spec in config.variables.items()
         },
         "cycle_hour": config.cycle_hour,
@@ -65,14 +67,16 @@ def window_starts(frame, hours):
 def transformed_target(values, spec):
     values = np.asarray(values, dtype=float)
     if not np.isfinite(values).all() or (spec.target_transform == "log" and (values <= 0).any()):
-        raise ValueError("LSTM target must be finite and strictly positive for log transform")
+        raise ValueError("Target must be finite and strictly positive for log transform")
     return np.log(values) if spec.target_transform == "log" else values
 
 
 def concentration(values, spec):
-    result = np.exp(values) if spec.target_transform == "log" else values
+    values = np.asarray(values)
+    with np.errstate(over="ignore", invalid="ignore"):
+        result = np.exp(values) if spec.target_transform == "log" else values
     if not np.isfinite(result).all():
-        raise ValueError("Nonfinite LSTM concentration after inverse transform")
+        raise ValueError("Nonfinite concentration after inverse transform")
     return result
 
 
@@ -282,8 +286,8 @@ def train_xgb(config, domain):
     spec = config.models.xgboost
     frame = stacked_table(config, domain, config.models.xgb_training)
     x = frame[spec.features]
-    y = frame.obs_pm25
-    if not np.isfinite(x.to_numpy()).all() or not np.isfinite(y.to_numpy()).all():
+    y = transformed_target(frame.obs_pm25, spec)
+    if not np.isfinite(x.to_numpy()).all():
         raise ValueError("XGBoost training data contain nonfinite values")
     cpus = config.slurm.stage_resources.get("train_xgb", config.slurm.resources).cpus
     model = xgb_backend().XGBRegressor(**spec.parameters, n_jobs=cpus, random_state=spec.seed)
@@ -322,6 +326,7 @@ def train_xgb(config, domain):
 def load_xgb(config, domain, stage="site_xgb"):
     metadata = json.loads(source_artifact(config, domain, "xgb_metadata", "json").read_text())
     metadata["xgboost"].setdefault("scoring", "r2")
+    metadata["xgboost"].setdefault("target_transform", "identity")
     if metadata["xgboost"] != config.models.xgboost.model_dump(mode="json") or metadata[
         "training"
     ] != config.models.xgb_training.model_dump(mode="json"):
@@ -340,7 +345,9 @@ def site_xgb(config, day, domain):
 
     frame = stacked_table(config, domain, Period(start=day, end=day + timedelta(days=1)))
     model = load_xgb(config, domain)
-    frame["xgb_predictions_pm25"] = model.predict(frame[config.models.xgboost.features])
+    frame["xgb_predictions_pm25"] = concentration(
+        model.predict(frame[config.models.xgboost.features]), config.models.xgboost
+    )
     model_feature = config.variables[config.models.model_variable].feature
     frame["ufs_pm25"] = frame[model_feature]
     if not np.isfinite(frame.xgb_predictions_pm25).all():
@@ -374,7 +381,9 @@ def grid_predict(config, day, domain, tile):
         start - pd.Timedelta(hours=spec.lookback_hours), periods=spec.lookback_hours, freq="h"
     )
     lstm = np.empty((spec.forecast_hours, len(y)), dtype=np.float32)
-    xgb_result = np.empty(len(y), dtype=np.float32)
+    all_hours = config.models.xgb_grid_horizon == "all_hours"
+    forecast_times = pd.date_range(start, periods=spec.forecast_hours if all_hours else 1, freq="h")
+    xgb_result = np.empty((len(forecast_times), len(y)), dtype=np.float32)
     xgb_features = [
         name for name in config.models.xgboost.features if name != "lstm_predict_log_pm25"
     ]
@@ -385,23 +394,33 @@ def grid_predict(config, day, domain, tile):
         prediction = lstm_predict(model, scalers, data, spec)
         lstm[:, offset:stop] = concentration(prediction, spec).T
         current = grid_features(
-            config, domain, tile, pd.DatetimeIndex([start]), batch_y, batch_x, xgb_features
+            config, domain, tile, forecast_times, batch_y, batch_x, xgb_features
         )
-        frame = pd.DataFrame(current[:, 0, :], columns=xgb_features)
+        frame = pd.DataFrame(
+            current.reshape(len(batch_y) * len(forecast_times), len(xgb_features)),
+            columns=xgb_features,
+        )
+        lstm_values = prediction[:, : len(forecast_times)].reshape(-1)
         if spec.target_transform == "log":
-            frame["lstm_predict_log_pm25"] = prediction[:, 0]
+            frame["lstm_predict_log_pm25"] = lstm_values
         else:
-            if (prediction[:, 0] <= 0).any():
+            if (lstm_values <= 0).any():
                 raise ValueError("Identity LSTM predictions must be positive for log feature")
-            frame["lstm_predict_log_pm25"] = np.log(prediction[:, 0])
-        xgb_result[offset:stop] = xgb.predict(frame[config.models.xgboost.features])
+            frame["lstm_predict_log_pm25"] = np.log(lstm_values)
+        values = concentration(
+            xgb.predict(frame[config.models.xgboost.features]), config.models.xgboost
+        )
+        xgb_result[:, offset:stop] = values.reshape(stop - offset, len(forecast_times)).T
     if not np.isfinite(xgb_result).all():
         raise ValueError("Nonfinite gridded XGBoost predictions")
     shape = cell_y.shape
     dataset = xr.Dataset(
         {
             "lstm_pm25": (("time", "lat", "lon"), lstm.reshape(spec.forecast_hours, *shape)),
-            "xgb_predictions_pm25": (("lat", "lon"), xgb_result.reshape(shape)),
+            "xgb_predictions_pm25": (
+                ("time", "lat", "lon") if all_hours else ("lat", "lon"),
+                xgb_result.reshape((len(forecast_times), *shape) if all_hours else shape),
+            ),
         },
         coords={
             "time": pd.date_range(start, periods=spec.forecast_hours, freq="h"),
@@ -412,10 +431,12 @@ def grid_predict(config, day, domain, tile):
             "domain": domain,
             "tile": tile.name,
             "forecast_reference_time": start.isoformat(),
-            "xgb_valid_time": start.isoformat(),
+            "xgb_grid_horizon": config.models.xgb_grid_horizon,
             "Conventions": "CF-1.8",
         },
     )
+    if not all_hours:
+        dataset.attrs["xgb_valid_time"] = start.isoformat()
     for name in dataset.data_vars:
         dataset[name].attrs["units"] = config.variables[config.models.model_variable].units
     dataset.lat.attrs["units"] = "degrees_north"

@@ -172,13 +172,19 @@ def run_task(config, task):
             inputs.ingest_many(
                 config,
                 day,
-                [variable for variable, spec in config.variables.items() if spec.kind == "dynamic"],
+                [
+                    variable
+                    for variable, spec in config.variables.items()
+                    if spec.kind == "dynamic" and inputs.variable_needed(config, variable, day)
+                ],
             )
         elif stage in ("static", "regrid"):
             regridders = {}
             for variable, spec in config.variables.items():
-                if (spec.kind == "static") == (stage == "static") and (
-                    stage != "static" or variable in task["variables"]
+                if (
+                    (spec.kind == "static") == (stage == "static")
+                    and (stage != "static" or variable in task["variables"])
+                    and (stage == "static" or inputs.variable_needed(config, variable, day))
                 ):
                     inputs.regrid(config, day, domain, tile, variable, regridders)
         elif stage == "observations":

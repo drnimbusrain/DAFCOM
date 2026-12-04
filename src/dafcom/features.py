@@ -32,6 +32,8 @@ def field_path(config, variable, domain, day, tile):
 
 
 def sample(config, day, domain):
+    from .inputs import variable_needed
+
     frame = pd.read_csv(
         product(config, "observations", domain=domain, day=day, suffix="csv"),
         dtype={"site_index": str},
@@ -54,6 +56,8 @@ def sample(config, day, domain):
         time = xr.DataArray(points.time_utc.to_numpy(), dims="point")
         for variable, spec in config.variables.items():
             if spec.feature is None and variable != config.baseline_variable:
+                continue
+            if not variable_needed(config, variable, day):
                 continue
             with xr.open_dataset(field_path(config, variable, domain, day, tile)) as dataset:
                 data = dataset[variable]

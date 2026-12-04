@@ -99,6 +99,57 @@ def normalize(dataset, spec, variable):
     return result
 
 
+def grib_frame(path, spec, variable):
+    try:
+        import pygrib
+    except ImportError as exc:
+        raise RuntimeError("GRIB2 input requires pygrib; install dafcom[grib]") from exc
+
+    grib = pygrib.open(path)
+    try:
+        try:
+            messages = grib.select(shortName=spec.fields[0])
+        except ValueError as exc:
+            raise ValueError(f"{path}: GRIB2 shortName {spec.fields[0]!r} not found") from exc
+        if spec.time_slice:
+            messages = messages[slice(*spec.time_slice)]
+        if not messages:
+            raise ValueError(f"{path}: no selected GRIB2 messages for {variable}")
+        latitude, longitude = messages[0].latlons()
+        values, times = [], []
+        units = str(messages[0].units)
+        for message in messages:
+            lat, lon = message.latlons()
+            if not np.array_equal(lat, latitude) or not np.array_equal(lon, longitude):
+                raise ValueError(f"{path}: GRIB2 grid changes between records")
+            if str(message.units) != units:
+                raise ValueError(f"{path}: GRIB2 units change between records")
+            values.append(np.ma.asarray(message.values, dtype=np.float32).filled(np.nan))
+            times.append(message.validDate)
+        dataset = xr.Dataset(
+            {spec.fields[0]: ((spec.time, "y", "x"), np.stack(values))},
+            coords={
+                spec.time: pd.to_datetime(times),
+                spec.lat: (("y", "x"), latitude),
+                spec.lon: (("y", "x"), longitude),
+            },
+        )
+        dataset[spec.fields[0]].attrs["units"] = units
+        return normalize(dataset, spec.model_copy(update={"time_slice": None}), variable)
+    finally:
+        grib.close()
+
+
+def variable_needed(config, variable, day):
+    spec = config.variables[variable]
+    if variable == config.baseline_variable and spec.feature is None:
+        return (
+            config.models.site_predictions
+            and config.models.prediction.start <= day < config.models.prediction.end
+        )
+    return True
+
+
 def ingest(config, day, variable):
     ingest_many(config, day, [variable])
 
@@ -109,21 +160,26 @@ def ingest_many(config, day, variables):
         if config.variables[variable].kind != "dynamic":
             raise ValueError("ingest is only for dynamic variables")
         paths = tuple(source_paths(config, variable, day))
-        groups.setdefault(paths, []).append(variable)
-    for paths, names in groups.items():
+        groups.setdefault((paths, config.variables[variable].format), []).append(variable)
+    for (paths, source_format), names in groups.items():
         frames = {name: [] for name in names}
         references = {}
         for path in paths:
-            with xr.open_dataset(path) as dataset:
-                for name in names:
-                    frame = normalize(dataset, config.variables[name], name)
-                    reference = references.get(name)
-                    if reference is not None and (
-                        not frame.lat.equals(reference.lat) or not frame.lon.equals(reference.lon)
-                    ):
-                        raise ValueError(f"{name}: source grid changes across forecast files")
-                    references[name] = frame
-                    frames[name].append(frame)
+            if source_format == "grib2":
+                items = [(name, grib_frame(path, config.variables[name], name)) for name in names]
+            else:
+                with xr.open_dataset(path) as dataset:
+                    items = [
+                        (name, normalize(dataset, config.variables[name], name)) for name in names
+                    ]
+            for name, frame in items:
+                reference = references.get(name)
+                if reference is not None and (
+                    not frame.lat.equals(reference.lat) or not frame.lon.equals(reference.lon)
+                ):
+                    raise ValueError(f"{name}: source grid changes across forecast files")
+                references[name] = frame
+                frames[name].append(frame)
         for name in names:
             write_daily(config, day, name, frames[name], paths)
 

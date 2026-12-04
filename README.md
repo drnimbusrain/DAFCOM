@@ -2,12 +2,9 @@
 
 DAFCOM combines UFS air-quality predictors, observations, LSTM forecasts, and
 XGBoost refinement. The configurable Python package is the supported execution
-path on this branch. The upstream merge includes some date-specific legacy
-forecast scripts, but not the complete legacy trees. Earlier scientific
-reference implementations remain available in
-[Git history](https://github.com/drnimbusrain/DAFCOM/tree/bddff9f9593759bdbe5047e428aa49627d3ce8c0/src).
-The package does not depend on those scripts or implement the legacy reanalysis
-research workflows.
+path on this branch. The date-specific legacy scripts are available in
+[upstream Git history](https://github.com/noaa-oar-arl/DAFCOM/tree/41e263e/src).
+The package does not implement the legacy reanalysis research workflows.
 
 For detailed configuration, training/evaluation, forecast-only execution, and
 Ursa submission/recovery instructions, see the
@@ -26,6 +23,8 @@ python -m pip install -e '.[ml,test]'
 Curvilinear UFS grids additionally require ESMF/esmpy and xESMF in the same
 environment. Provision ESMF/esmpy with the site's environment/module or conda
 tools, then install `'.[regrid]'`. Pip alone does not provision ESMF/esmpy.
+GRIB2 bias-correction input additionally requires `'.[grib]'` and a compatible
+pygrib/ecCodes installation.
 
 Edit [`configs/ursa.yaml`](configs/ursa.yaml), including source file templates,
 coordinate/vertical dimension names, dates, features, domains, grid resolution,

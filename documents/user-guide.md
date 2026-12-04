@@ -2,9 +2,8 @@
 
 This guide describes the executable package on the `ursa_2026_opt` branch. It does
 not use the legacy date-specific Python files or their submission shell loops.
-The upstream merge includes some legacy forecast scripts, but not the complete
-legacy forecast and reanalysis trees. Consult the
-[pre-removal source snapshot](https://github.com/drnimbusrain/DAFCOM/tree/bddff9f9593759bdbe5047e428aa49627d3ce8c0/src)
+The legacy script trees are excluded from this branch. Consult the
+[upstream merge snapshot](https://github.com/noaa-oar-arl/DAFCOM/tree/41e263e/src)
 when historical reference scripts are needed. Reanalysis research workflows are
 not implemented by the optimized forecast package.
 For the scientific changes relative to those scripts, see the
@@ -50,8 +49,9 @@ Important current capabilities and limits:
 - Grid LSTM forecasts are issued once per prediction day at **00 UTC**.
   `cycle_hour` selects UFS source filenames; it does not change this issuance.
 - The default LSTM uses 96 hours of predictors to predict the next 24 hours.
-- Gridded XGBoost refinement is only for the **first valid forecast hour**.
-  It is not a 24-hour XGBoost product.
+- Gridded XGBoost refinement defaults to the **first valid forecast hour**.
+  An explicit `all_hours` option applies the first-hour model to all leads;
+  this is not lead-aware and requires scientific validation.
 - Ingestion currently requires a complete 24-hour valid-time input day for
   every day in `run`, including each prediction day. This is a batch/archive
   interface, not a real-time data-availability or cycle-launch service.
@@ -389,8 +389,9 @@ overhead.
 ## 6. Configure UFS and static predictors
 
 Each key under `variables` names a package field, its output filenames, and
-optionally its ML feature. All configured dynamic fields are ingested and
-regridded, including fields with `feature: null`.
+optionally its ML feature. Configured dynamic fields are ingested and regridded,
+including fields with `feature: null`, except a featureless `baseline_variable`,
+which is processed only on site-prediction days.
 
 ### 6.1 Dynamic source example
 
@@ -416,6 +417,7 @@ variables:
 |---|---|---|
 | `source` | Required | Path/template; predictor file discovery supports glob patterns. |
 | `fields` | Required | One field, or fields summed elementwise, with identical dimensions. |
+| `format` | `netcdf` | `netcdf` or `grib2`; GRIB2 requires one field by shortName and the `grib` extra. |
 | `kind` | `dynamic` | `dynamic` or `static`. |
 | `feature` | `null` | Unique name referenced in ordered ML feature lists. |
 | `units` | Empty | Output unit label; does not perform unit conversion. |
@@ -564,6 +566,7 @@ models:
   grid_predictions: true
   assemble_grid: true
   prediction_batch_cells: 256
+  xgb_grid_horizon: first_hour
 ```
 
 `model_variable` must reference a dynamic variable with a feature name; its
@@ -571,6 +574,11 @@ sampled value is the UFS PM2.5 baseline. `site_predictions` enables the default
 site-prediction/evaluation graph. `grid_predictions` enables map generation;
 `assemble_grid` adds streamed per-domain assembly. At least one prediction
 flag must be true even when explicitly selecting only training stages.
+`xgb_grid_horizon: all_hours` opts into applying the first-hour-trained XGBoost
+model to every LSTM forecast lead using that lead's valid-time predictors.
+This replicates the upstream application approach, not lead-aware training;
+validate the result scientifically. Extend `run.end` if forecast hours cross
+the last prediction day.
 
 The example reserves January-March for LSTM, April for XGBoost, and May for
 withheld evaluation. No training interval may overlap a later fitting/prediction
@@ -625,6 +633,7 @@ when the LSTM target uses `identity` (which then requires positive predictions).
 xgboost:
   # Retain the full features list from the reference configuration.
   features: [v13_ufs_pm25, lstm_predict_log_pm25, hour_utc, day_of_year]
+  target_transform: identity
   parameters:
     n_estimators: 100
     max_depth: 3
@@ -638,6 +647,11 @@ xgboost:
 
 The shortened feature list above is an example of a deliberate alternative
 model, not equivalent to the reference model.
+Set `target_transform: log` to train against log(PM2.5), as in the upstream
+experiment. Predictions are transformed back to concentration for site and
+grid output. Search scores are computed in the chosen target space; final
+evaluation metrics are in concentration space. The default `identity`
+preserves prior artifacts and behavior; changing the transform requires retraining.
 
 An empty `search` fits the configured estimator directly. Enable randomized
 search with a nonempty parameter mapping:
@@ -852,6 +866,25 @@ The package samples it on the same station/hour keys and includes it in
 evaluation. Adding/removing a variable changes the scientific artifact contract,
 even with `feature: null`; configure this consistently before training and
 model reuse rather than adding it only to a pretrained evaluation configuration.
+For raw GRIB2 install `'.[grib]'` and configure, for example:
+
+```yaml
+bias_corrected_pm25:
+  source: /archive/bias_correction/aqm.t12z.ave_1hr_pm25_bc.{date}.227.grib2
+  format: grib2
+  fields: [pmtf]  # Verify the actual GRIB shortName.
+  time_slice: [1, 25]
+  cycle_day_offsets: [-1, 0]
+  feature: null
+  time_alignment: source
+```
+
+GRIB2 records are selected by exact shortName, then sliced in message order;
+valid times and grids are checked. Confirm that adjacent cycles cover every
+prediction UTC hour exactly once. `units` is a label, not a conversion: verify
+GRIB concentrations match observation units before comparison. A featureless
+baseline is read only during site prediction, not during training or grid-only
+forecasting.
 
 ## 11. Run observation-free gridded forecasts
 
@@ -883,6 +916,8 @@ This creates one grid issuance at `2026-06-05 00:00 UTC`. With the default
 lookback, the LSTM consumes June 1 00 UTC through June 4 23 UTC.
 Its 24 outputs are valid June 5 00-23 UTC. XGBoost consumes the first LSTM output
 plus June 5 00 UTC environmental predictors and refines only that first hour.
+With `xgb_grid_horizon: all_hours`, it instead applies the same first-hour model
+to every LSTM lead and corresponding valid-hour predictors.
 
 Despite this narrow inference window, the ingestion stage currently processes
 **all** 24 hours for each `run` day, including June 5. Verify availability of
@@ -1065,6 +1100,8 @@ Principal products:
 | `forecast/DOMAIN/DATE/forecast.nc` | Assembled domain NetCDF. |
 | `evaluation/DOMAIN/evaluation.json` | Pooled paired statistics. |
 | `evaluation/DOMAIN/evaluation.png` | Scatter diagnostics. |
+| `station_diagnostics/DOMAIN/DATE/` | Optional per-station daily bias/RMSE CSV and plots. |
+| `forecast_maps/DOMAIN/DATE/` | Optional downsampled LSTM and XGBoost hourly maps. |
 
 `DATE` is `YYYY-MM-DD`; monthly directories use the month's first date.
 
@@ -1087,6 +1124,13 @@ With the reference CONUS grid, shapes are `(24, 2400, 6000)` for LSTM and
 `(2400, 6000)` for first-hour XGBoost. Other grids/horizons derive their shapes
 from settings. Assembly streams tiles into one domain file; it does not load
 the complete domain into RAM.
+
+Set `diagnostics.station_maps: true` for daily station bias and RMSE plots and
+CSV values. RMSE requires `min_station_pairs` (default 2); all models use the
+same matched rows. Set `diagnostics.forecast_maps: true` for assembled forecast
+plots and adjust `map_stride` (default 5) for plotting resolution. Forecast maps
+require grid prediction and assembly; station maps require site prediction.
+These plots use longitude/latitude axes without geographic boundary overlays.
 
 Internal products are published by atomic rename. A completed file is not
 replaced by a partially written one, but that does not make an incomplete run

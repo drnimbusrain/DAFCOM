@@ -121,3 +121,13 @@ def test_scoring_default_and_roundtrip(config, tmp_path):
     path = tmp_path / "scoring.yaml"
     save_config(config, path)
     assert load_config(path).models.xgboost.scoring == "neg_mean_absolute_error"
+
+
+def test_all_hour_forecast_requires_complete_input_window(config):
+    settings = config.model_dump()
+    settings["models"]["xgb_grid_horizon"] = "all_hours"
+    settings["models"]["lstm"]["forecast_hours"] = 25
+    with pytest.raises(ValidationError, match="all forecast hours"):
+        Config.model_validate(settings)
+    settings["run"]["end"] = date(2026, 1, 14)
+    Config.model_validate(settings)

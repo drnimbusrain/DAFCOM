@@ -151,6 +151,15 @@ variables:
     source: /scratch3/NCEPDEV/stmp/Beiming.Tang/Data/Emis_NEMO/2019/2019_{month}/E_so2_0p01_regrid_data.nc
     fields: [E_so2]
     feature: v19_e_so2
+  # Optional bias-correction GRIB2 baseline; verify shortName, units, and valid
+  # times against the archive before enabling. No unit conversion is performed.
+  # bias_corrected_pm25:
+  #   source: /scratch3/NCEPDEV/stmp/Beiming.Tang/Data/UFS_AQM/Bias_Correction_team/{year}/{year}_{month}/aqm.t12z.ave_1hr_pm25_bc.{date}.227.grib2
+  #   format: grib2
+  #   fields: [pmtf]
+  #   feature: null
+  #   time_slice: [1, 25]
+  #   cycle_day_offsets: [-1, 0]
 
 observations:
   source: /scratch3/NCEPDEV/stmp/Beiming.Tang/Data/Gs_Data/US/AirNow_monet/{year}/AirNow_{month_start}_{next_month}.nc
@@ -174,6 +183,7 @@ models:
   assemble_grid: true
   site_predictions: true
   prediction_batch_cells: 256
+  xgb_grid_horizon: first_hour  # all_hours opts into legacy-style application
   lstm:
     features: &features
       [v1_blh, v2_d2m, v3_e, v4_sp, v5_t2m, v6_tp, v7_u10, v8_v10, v9_aod,
@@ -195,6 +205,7 @@ models:
        v10_luc, v11_elevation, v12_population, v13_ufs_pm25, v14_e_bc, v15_e_nh3,
        v16_e_nox, v17_e_voc, v18_e_pm25, v19_e_so2, lstm_predict_log_pm25,
        hour_utc, day_of_year]
+    target_transform: identity  # log reproduces the upstream log-target experiment
     parameters: {n_estimators: 100, max_depth: 3, learning_rate: 0.15}
     # Populate search to enable randomized chronological CV.
     search: {}
@@ -207,6 +218,12 @@ models:
 distance_reference: [-125, 25, -65, 49]
 # Set to a configured dynamic variable to compare operational bias correction.
 baseline_variable: null
+
+diagnostics:
+  station_maps: false
+  forecast_maps: false
+  map_stride: 5
+  min_station_pairs: 2
 
 slurm:
   account: arl

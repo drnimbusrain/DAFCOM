@@ -63,6 +63,7 @@ class Grid(Settings):
 class Variable(Settings):
     source: str
     fields: list[str] = Field(min_length=1)
+    format: Literal["netcdf", "grib2"] = "netcdf"
     kind: Literal["dynamic", "static"] = "dynamic"
     static_period: Literal["fixed", "monthly"] = "fixed"
     feature: Name | None = None
@@ -81,6 +82,10 @@ class Variable(Settings):
 
     @model_validator(mode="after")
     def source_contract(self):
+        if self.format == "grib2" and (self.kind != "dynamic" or len(self.fields) != 1):
+            raise ValueError("GRIB2 sources require one field and kind: dynamic")
+        if self.format == "grib2" and self.indexers:
+            raise ValueError("GRIB2 sources do not support indexers")
         if self.time_slice is not None and not (0 <= self.time_slice[0] < self.time_slice[1]):
             raise ValueError("time_slice requires 0 <= start < end")
         if self.file_per_hour and not self.leads:
@@ -134,6 +139,7 @@ class LSTM(Settings):
 
 class XGBoost(Settings):
     features: list[str] = Field(min_length=1)
+    target_transform: Literal["log", "identity"] = "identity"
     parameters: dict[str, float | int | str] = Field(
         default_factory=lambda: {"n_estimators": 100, "max_depth": 3, "learning_rate": 0.15}
     )
@@ -169,6 +175,7 @@ class Models(Settings):
     xgboost: XGBoost
     model_variable: Name = "pm25"
     prediction_batch_cells: PositiveInt = 256
+    xgb_grid_horizon: Literal["first_hour", "all_hours"] = "first_hour"
     grid_predictions: bool = True
     assemble_grid: bool = True
     site_predictions: bool = True
@@ -201,6 +208,13 @@ class Slurm(Settings):
         return self
 
 
+class Diagnostics(Settings):
+    station_maps: bool = False
+    forecast_maps: bool = False
+    map_stride: PositiveInt = 5
+    min_station_pairs: PositiveInt = 2
+
+
 class Config(Settings):
     schema_version: Literal[1] = 1
     run: Period
@@ -212,6 +226,7 @@ class Config(Settings):
     observations: Observations
     models: Models
     slurm: Slurm = Field(default_factory=Slurm)
+    diagnostics: Diagnostics = Field(default_factory=Diagnostics)
     distance_reference: tuple[float, float, float, float] = (-125, 25, -65, 49)
     baseline_variable: Name | None = None
 
@@ -224,6 +239,12 @@ class Config(Settings):
         )
         if any(p.start < self.run.start or p.end > self.run.end for p in periods):
             raise ValueError("All model periods must lie within run")
+        if self.models.grid_predictions and self.models.xgb_grid_horizon == "all_hours":
+            last_forecast_end = datetime.combine(
+                self.models.prediction.end - timedelta(days=1), datetime.min.time()
+            ) + timedelta(hours=self.models.lstm.forecast_hours)
+            if last_forecast_end > datetime.combine(self.run.end, datetime.min.time()):
+                raise ValueError("run must include all forecast hours for XGBoost grid inference")
         if self.models.lstm_training.end > self.models.xgb_training.start:
             raise ValueError("XGBoost stacking training must follow LSTM training")
         if self.models.xgb_training.end > self.models.prediction.start:
@@ -265,6 +286,12 @@ class Config(Settings):
             raise ValueError("Variable feature names must not override derived/reserved columns")
         if not self.models.site_predictions and not self.models.grid_predictions:
             raise ValueError("Enable site_predictions or grid_predictions")
+        if self.diagnostics.station_maps and not self.models.site_predictions:
+            raise ValueError("Station maps require site_predictions")
+        if self.diagnostics.forecast_maps and not (
+            self.models.grid_predictions and self.models.assemble_grid
+        ):
+            raise ValueError("Forecast maps require grid_predictions and assemble_grid")
         if self.observations.minimum < 0:
             raise ValueError("PM2.5 observation minimum must be nonnegative")
         for names, allowed in (

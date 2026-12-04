@@ -65,3 +65,7 @@ def evaluate(config, domain):
             figure.savefig(temporary)
     finally:
         plt.close(figure)
+    if config.diagnostics.station_maps:
+        from .diagnostics import station_maps
+
+        station_maps(config, domain, frame, columns)

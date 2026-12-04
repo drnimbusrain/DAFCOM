@@ -1,4 +1,5 @@
 from datetime import timedelta
+from types import SimpleNamespace
 
 import numpy as np
 import pandas as pd
@@ -201,6 +202,110 @@ def test_file_per_hour_previous_cycle_crosses_year(config, tmp_path):
     inputs.ingest(config, day, "pm25")
     with xr.open_dataset(product(config, "native", day=day, variable="pm25")) as result:
         np.testing.assert_array_equal(result.pm25[:, 0, 0], np.arange(24))
+
+
+def test_grib_valid_times_and_baseline_scope(config, tmp_path, monkeypatch):
+    import sys
+
+    day = config.models.prediction.start
+    config.variables["baseline"] = Variable(
+        source=str(tmp_path / "bc_{date}.grib2"),
+        format="grib2",
+        fields=["pmtf"],
+        time_slice=(1, 25),
+        cycle_day_offsets=[-1, 0],
+    )
+    config.baseline_variable = "baseline"
+    closed = []
+
+    class Message:
+        units = "ug/m3"
+
+        def __init__(self, cycle, hour):
+            self.validDate = pd.Timestamp(cycle) + pd.Timedelta(hours=12 + hour)
+            self.values = np.full((2, 2), self.validDate.hour)
+
+        def latlons(self):
+            return np.array([[2, 2], [0, 0]]), np.array([[0, 2], [0, 2]])
+
+    class Reader:
+        def __init__(self, path):
+            self.cycle = pd.Timestamp(path[-14:-6])
+
+        def select(self, shortName):
+            assert shortName == "pmtf"
+            return [Message(self.cycle, hour) for hour in range(25)]
+
+        def close(self):
+            closed.append(True)
+
+    monkeypatch.setitem(sys.modules, "pygrib", SimpleNamespace(open=Reader))
+    for cycle in (day - timedelta(days=1), day):
+        (tmp_path / f"bc_{cycle:%Y%m%d}.grib2").touch()
+    inputs.ingest(config, day, "baseline")
+    assert len(closed) == 2
+    with xr.open_dataset(product(config, "native", day=day, variable="baseline")) as result:
+        np.testing.assert_array_equal(result.baseline[:, 0, 0], np.arange(24))
+        np.testing.assert_array_equal(result.time.values, pd.date_range(day, periods=24, freq="h"))
+    assert not inputs.variable_needed(config, "baseline", config.run.start)
+    assert inputs.variable_needed(config, "baseline", day)
+    config.models.site_predictions = False
+    assert not inputs.variable_needed(config, "baseline", day)
+
+
+def test_real_grib_messages_are_decoded(config, tmp_path):
+    eccodes = pytest.importorskip("eccodes")
+    pytest.importorskip("pygrib")
+    day = config.models.prediction.start
+    config.variables["baseline"] = Variable(
+        source=str(tmp_path / "bc_{date}.grib2"),
+        format="grib2",
+        fields=["2t"],
+        time_slice=(1, 25),
+        cycle_day_offsets=[-1, 0],
+    )
+    for cycle in (day - timedelta(days=1), day):
+        with (tmp_path / f"bc_{cycle:%Y%m%d}.grib2").open("wb") as stream:
+            for hour in range(25):
+                message = eccodes.codes_grib_new_from_samples("regular_ll_sfc_grib2")
+                try:
+                    eccodes.codes_set(message, "shortName", "2t")
+                    eccodes.codes_set(message, "dataDate", int(cycle.strftime("%Y%m%d")))
+                    eccodes.codes_set(message, "dataTime", 1200)
+                    eccodes.codes_set(message, "forecastTime", hour)
+                    valid = pd.Timestamp(cycle) + pd.Timedelta(hours=12 + hour)
+                    count = eccodes.codes_get_size(message, "values")
+                    eccodes.codes_set_values(message, np.full(count, valid.hour))
+                    eccodes.codes_write(message, stream)
+                finally:
+                    eccodes.codes_release(message)
+    inputs.ingest(config, day, "baseline")
+    with xr.open_dataset(product(config, "native", day=day, variable="baseline")) as result:
+        np.testing.assert_array_equal(result.baseline[:, 0, 0], np.arange(24))
+        np.testing.assert_array_equal(result.time.values, pd.date_range(day, periods=24, freq="h"))
+
+
+def test_baseline_files_only_required_for_site_prediction(synthetic_data, tmp_path):
+    config = synthetic_data
+    day = config.models.prediction.start
+    source = config.variables["pm25"].source.format(date=day.strftime("%Y%m%d"))
+    with xr.open_dataset(source) as dataset:
+        dataset.load().to_netcdf(tmp_path / f"baseline_{day:%Y%m%d}.nc")
+    config.variables["baseline"] = Variable(
+        source=str(tmp_path / "baseline_{date}.nc"), fields=["pm25"]
+    )
+    config.baseline_variable = "baseline"
+    directory = prepare(config, tmp_path / "baseline-workflow", ["features"])
+    local_run(directory)
+    from dafcom.config import load_config
+
+    snapshot = load_config(directory / "config.yaml")
+    prediction = pd.read_csv(product(snapshot, "features", domain="tiny", day=day, suffix="csv"))
+    history = pd.read_csv(
+        product(snapshot, "features", domain="tiny", day=config.run.start, suffix="csv")
+    )
+    np.testing.assert_allclose(prediction.bias_correction_pm25, prediction.v13_ufs_pm25)
+    assert "bias_correction_pm25" not in history
 
 
 def test_csv_observations_preserve_station_identity(config, tmp_path):
